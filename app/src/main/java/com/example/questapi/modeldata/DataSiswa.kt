@@ -1,6 +1,7 @@
 package com.example.questapi.modeldata
 
 import com.example.questapi.viewmodel.DetailSiswa
+import com.example.questapi.viewmodel.toDetailSiswa
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -23,6 +24,18 @@ data class DetailSiswa(
     val telpon: String = "",
 )
 fun DetailSiswa.toDataSiswa(): DataSiswa = DataSiswa(
+    id = id,
+    nama = nama,
+    alamat = alamat,
+    telpon = telpon
+)
+
+fun DataSiswa.toUiStateSiswa(isEntryValid: Boolean = false): UIStateSiswa = UIStateSiswa(
+    detailSiswa = this.toDetailSiswa(),
+    isEntryValid = isEntryValid
+)
+
+fun DataSiswa.toDetailSiswa(): DetailSiswa = DetailSiswa(
     id = id,
     nama = nama,
     alamat = alamat,
