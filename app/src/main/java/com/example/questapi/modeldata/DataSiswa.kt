@@ -1,7 +1,5 @@
 package com.example.questapi.modeldata
 
-import com.example.questapi.viewmodel.DetailSiswa
-import com.example.questapi.viewmodel.toDetailSiswa
 import kotlinx.serialization.Serializable
 
 @Serializable
