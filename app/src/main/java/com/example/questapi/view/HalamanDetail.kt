@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +35,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.questapi.R
+import com.example.questapi.modeldata.DetailSiswa
+import com.example.questapi.modeldata.toDetailSiswa
 import com.example.questapi.uicontroller.route.DestinasiDetail
 import com.example.questapi.viewmodel.DetailViewModel
 import com.example.questapi.viewmodel.PenyediaViewModel
@@ -58,70 +61,82 @@ fun DetailSiswaScreen(
         },
         floatingActionButton = {
             val uiState = viewModel.statusUIDetail
-            FloatingActionButton(
-                onClick = {
-                    when(uiState) {
-                        is StatusUIDetail.Success ->
-                            navigateToEditItem(uiState.detailSiswa.id)
-                    }
-                },
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.padding(dimensionResource(id = R.dimen.padding_large))
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = stringResource(R.string.edit_siswa),
-                )
+            if (uiState is StatusUIDetail.Success) {
+                FloatingActionButton(
+                    onClick = {
+                        navigateToEditItem(uiState.satuSiswa.id)
+                    },
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.padding(dimensionResource(id = R.dimen.padding_large))
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.edit_siswa),
+                    )
+                }
             }
         }, modifier = modifier
     ) { innerPadding ->
         val coroutineScope = rememberCoroutineScope()
         BodyDetailSiswa(
-            statusUiDetail = viewModel.statusUiDetail,
+            statusUiDetail = viewModel.statusUIDetail,
+            retryAction = { viewModel.getSatuSiswa() },
             onDelete = { coroutineScope.launch {
                 viewModel.hapusSatuSiswa()
                 navigateBack()
             }},
             modifier = Modifier
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
         )
     }
 }
 
 @Composable
 private fun BodyDetailSiswa(
-    statusUiDetail: StatusUiDetail,
+    statusUiDetail: StatusUIDetail,
+    retryAction: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier.padding(dimensionResource(id = R.dimen.padding_medium)),
-        verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.padding_medium))
-    ) {
-        var deleteConfirmationRequired by rememberSaveable { mutableStateOf(false) }
-        when(statusUiDetail){
-            is StatusUiDetail.Success -> DetailDataSiswa(
-                siswa = statusUiDetail.detailSiswa,
-                modifier = Modifier.fillMaxWidth()
-            )
-            else -> {}
+    var deleteConfirmationRequired by rememberSaveable { mutableStateOf(false) }
+    when(statusUiDetail){
+        is StatusUIDetail.Loading -> {
+            LoadingScreen(modifier = modifier.fillMaxSize())
         }
-        OutlinedButton(
-            onClick = { deleteConfirmationRequired = true },
-            shape = MaterialTheme.shapes.small,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(stringResource(R.string.delete))
+        is StatusUIDetail.Success -> {
+            Column(
+                modifier = modifier
+                    .padding(dimensionResource(id = R.dimen.padding_medium))
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.padding_medium))
+            ) {
+                DetailDataSiswa(
+                    siswa = statusUiDetail.satuSiswa.toDetailSiswa(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedButton(
+                    onClick = { deleteConfirmationRequired = true },
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.delete))
+                }
+            }
+            if (deleteConfirmationRequired) {
+                DeleteConfirmationDialog(
+                    onDeleteConfirm = {
+                        deleteConfirmationRequired = false
+                        onDelete()
+                    },
+                    onDeleteCancel = { deleteConfirmationRequired = false },
+                    modifier = Modifier.padding(dimensionResource(id = R.dimen.padding_medium))
+                )
+            }
         }
-        if (deleteConfirmationRequired) {
-            DeleteConfirmationDialog(
-                onDeleteConfirm = {
-                    deleteConfirmationRequired = false
-                    onDelete()
-                },
-                onDeleteCancel = { deleteConfirmationRequired = false },
-                modifier = Modifier.padding(dimensionResource(id = R.dimen.padding_medium))
+        is StatusUIDetail.Error -> {
+            ErrorScreen(
+                retryAction = retryAction,
+                modifier = modifier.fillMaxSize()
             )
         }
     }
