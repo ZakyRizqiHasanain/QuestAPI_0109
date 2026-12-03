@@ -26,3 +26,17 @@ class DetailViewModel(savedStateHandle: SavedStateHandle, private val repository
         getSatuSiswa()
     }
 
+    fun getSatuSiswa(){
+        viewModelScope.launch {
+            statusUIDetail = StatusUIDetail.Loading
+            statusUIDetail = try {
+                StatusUIDetail.Success(satuSiswa = repositoryDataSiswa.getSatuSiswa(idSiswa))
+            }
+            catch (e: IDException) {
+                StatusUIDetail.Error
+            }
+            catch (e: HttpException) {
+                statusUIDetail.Error
+            }
+        }
+    }
